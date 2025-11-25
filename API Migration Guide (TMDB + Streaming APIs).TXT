@@ -1,0 +1,307 @@
+API Migration Guide (TMDB + Streaming APIs)
+
+Overview
+- Goal: Use matching TMDB IDs to fetch show/movie metadata and connect streaming URLs exactly like this project.
+- Core principle: TMDB ID is canonical. For anime, map TMDB ID → animeTitle slug, convert season/episode for API expectations, then fetch streaming URL from the correct API. For movies, use the static TMDB ID → videoUrl mapping.
+
+Environment
+- Required: TMDB_API_KEY environment variable for TMDB requests.
+- TMDB Base: https://api.themoviedb.org/3
+
+TMDB Access Pattern
+- Server-side or via a proxy that injects TMDB_API_KEY.
+- Recommended proxy route: GET /api/tmdb/<path> → TMDB with api_key appended.
+- Useful endpoints:
+  - /tv/{tmdbId}
+  - /tv/{tmdbId}/season/{seasonNumber}
+  - /tv/{tmdbId}/season/{seasonNumber}/episode/{episodeNumber}
+  - /movie/{tmdbId}
+
+Anime Streaming APIs
+- Server 1 (AnimeWorld):
+  - GET https://animeworld-api-one.vercel.app/api/get-anime-video?animeTitle={slug}&season={season}&episode={episode}
+  - Response: { success: boolean, videoUrl: string }
+- Server 2 (AnimeWorld v2):
+  - GET https://animeworld-api-2.vercel.app/api/get-anime-video?animeTitle={slug}&season={season}&episode={episode}
+  - Response: { success: boolean, data: { videoUrl: string } }
+- Special Hindi API (for specific shows and exceptions):
+  - GET https://anime-india-hindi-api.vercel.app/api/episode?animeTitle={slug}&season={season}&episode={episode}
+  - Response: { url: string }
+
+
+Anime ID → Title Mapping (copy exact)
+{
+  "123249": "my-dress-up-darling",
+  "85937": "demon-slayer",
+  "1429": "attack-on-titan",
+  "13916": "private-death-note",
+  "131041": "blue-lock",
+  "73833": "the-ancient-magus-bride",
+  "236994": "dragon-ball-daima",
+  "37851": "digimon-fusion",
+  "284445": "takopis-original-sin",
+  "62273": "food-wars-shokugeki-no-soma",
+  "271605": "may-i-ask-for-one-final-thing",
+  "256721": "gachiakuta",
+  "207468": "kaiju-no-8",
+  "95479": "jujutsu-kaisen",
+  "127532": "solo-leveling",
+  "223500": "wind-breaker",
+  "30984": "bleach-thousand-year-blood-war",
+  "105009": "tokyo-revengers",
+  "120089": "spy-x-family",
+  "44872": "idaten-jump",
+  "61178": "corpse-party",
+  "66562": "yokai-watch",
+  "298321": "shinchan-everland",
+  "65249": "erased",
+  "299627": "doraemon-specials",
+  "207564": "reborn-as-a-vending-machine-i-now-wander-the-dungeon",
+  "99073": "ive-been-killing-slimes-for-300-years-and-maxed-out-my-level",
+  "212766": "new-saga",
+  "120241": "akuma-kun",
+  "36158": "private-ultraviolet-code-044",
+  "270474": "even-given-the-worthless-appraiser-class-im-actually-the-strongest",
+  "286723": "welcome-to-the-outcasts-restaurant",
+  "256109": "teogonia",
+  "261091": "the-shiunji-family-children",
+  "238892": "i-parry-everything",
+  "278816": "the-gorilla-gods-go-to-girl",
+  "278704": "mobile-suit-gundam-gquuuuuux",
+  "45790": "jojos-bizarre-adventure",
+  "235930": "devil-may-cry",
+  "277881": "the-unaware-atelier-meister",
+  "239764": "the-magical-girl-and-the-evil-lieutenant-used-to-be-archenemies",
+  "99778": "the-god-of-high-school",
+  "237150": "as-a-reincarnated-aristocrat-ill-use-my-appraisal-skill-to-rise-in-the-world",
+  "202160": "the-maid-i-hired-recently-is-mysterious",
+  "207784": "delicious-in-dungeon",
+  "236532": "the-strongest-tanks-labyrinth-raids",
+  "126437": "aoashi",
+  "237233": "chillin-in-another-world-with-level-2-super-cheat-powers",
+  "117933": "summer-time-rendering",
+  "196400": "mobile-suit-gundam-the-witch-from-mercury",
+  "235389": "remonster",
+  "222930": "villainess-level-99",
+  "50712": "black-butler",
+  "155942": "handyman-saitou-in-another-world",
+  "199920": "kamikatsu-working-for-god-in-a-godless-world",
+  "250994": "ameku-md-doctor-detective",
+  "196944": "my-happy-marriage",
+  "122587": "a-couple-of-cuckoos",
+  "153337": "reign-of-the-seven-spellblades",
+  "121964": "the-case-study-of-vanitas",
+  "69295": "masamune-kuns-revenge",
+  "207743": "ranking-of-kings-the-treasure-chest-of-courage",
+  "118821": "the-worlds-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat",
+  "112613": "ranking-of-kings",
+  "98123": "the-daily-life-of-the-immortal-king",
+  "240125": "trillion-game",
+  "62110": "assassination-classroom",
+  "67667": "beyblade-burst",
+  "56426": "kochikame",
+  "66251": "monster-kid",
+  "152487": "tottemo-luckyman",
+  "63164": "sgt-frog",
+  "80609": "private-kiteretsu",
+  "72517": "classroom-of-the-elite",
+  "114410": "chainsaw-man",
+  "277222": "catch-me-at-the-ballpark",
+  "31724": "code-geass-lelouch-of-the-rebellion",
+  "258348": "clevatess",
+  "240411": "dan-da-dan",
+  "76121": "darling-in-the-franxx",
+  "206629": "days-with-my-stepsister",
+  "86031": "dr-stone",
+  "46261": "fairy-tail",
+  "209867": "frieren-beyond-journeys-end",
+  "82684": "that-time-i-got-reincarnated-as-a-slime",
+  "31910": "naruto-shippuden",
+  "73223": "black-clover",
+  "254017": "yaiba-samurai-legend",
+  "71024": "castlevania",
+  "123548": "castlevania-nocturne",
+  "213331": "berserk-of-gluttony",
+  "63926": "one-punch-man",
+  "220542": "the-apothecary-diaries",
+  "64196": "overlord",
+  "65942": "re-zero-starting-life-in-another-world",
+  "83121": "kaguya-sama-love-is-war",
+  "232230": "private-lord-of-mysteries",
+  "60846": "log-horizon",
+  "204832": "mashle-magic-and-muscles",
+  "258055": "once-upon-a-witchs-death",
+  "96316": "rent-a-girlfriend",
+  "207332": "sakamoto-days",
+  "205050": "shangri-la-frontier",
+  "154743": "the-angel-next-door-spoils-me-rotten",
+  "88803": "vinland-saga",
+  "205366": "why-raeliana-ended-up-at-the-dukes-mansion",
+  "217766": "zom-100-bucket-list-of-the-dead",
+  "249882": "zenshu",
+  "245842": "wistoria-wand-and-sword",
+  "242143": "you-are-ms-servant",
+  "34861": "kurozuka",
+  "210879": "rurouni-kenshin-2023",
+  "46298": "hunter-x-hunter",
+  "110070": "horimiya",
+  "60863": "haikyu",
+  "235758": "alya-sometimes-hides-her-feelings-in-Russian",
+  "121792": "akebis-sailor-uniform",
+  "88046": "fire-force",
+  "67075": "mob-psycho-100",
+  "94664": "mushoku-tensei-jobless-reincarnation",
+  "208067": "my-love-story-with-yamada-kun-at-lv999",
+  "65930": "my-hero-academia",
+  "75775": "junji-ito-collection",
+  "45782": "sword-art-online",
+  "94572": "super-shiro",
+  "93580": "Zinba",
+  "21409": "Dinosaur King",
+  "35466": "Ghost Stories",
+  "249812": "The Grimm Variations",
+  "30983": "Detective Conan"
+  "999999": "doraemon"
+}
+
+Special API Anime IDs (use anime-india-hindi-api)
+[93580, 21409, 35466, 249812, 30983, 44872, 61178, 66562, 298321, 56426, 66251, 152487, 63164, 65249, 299627, 80609, 37851]
+
+Episode Conversion Rules (apply before calling APIs)
+- Blue Lock (131041): S1 E25+ → S2, episode = E - 24
+- My Dress-Up Darling (123249): S1 E13+ → S2, episode = E - 12
+- Bleach TYBW (30984): 13-episode parts → season = ceil(E/13), episode = ((E-1)%13)+1
+- Kaiju No. 8 (207468): S1 E13+ → S2, episode = E - 12
+- Jujutsu Kaisen (95479): S1 E25+ → S2, episode = E - 24
+- Rurouni Kenshin 2023 (210879): S1 E25+ → S2, episode = E - 24
+- Mashle (204832): S1 E13+ → S2, episode = E - 12
+- Apothecary Diaries (220542): S1 E25+ → S2, episode = E - 24
+- Wind Breaker (223500): S1 E14+ → S2, episode = E - 13
+- Solo Leveling (127532): S1 E13+ → S2, episode = E - 12
+- Naruto Shippuden (31910): absolute episode ranges remapped to seasons (1–10) then episode offset
+- Kiteretsu (80609): S1 1–52, S2 53–104, S3 105–150
+- Doraemon custom (999999): large absolute episodes mapped to synthetic seasons per internal ranges
+
+Per-Show Exceptions
+- Summer Time Rendering (117933):
+  - Episodes 1–12: use AnimeWorld APIs
+  - Episodes 13+: use anime-india-hindi-api
+- Overlord (64196) Season ≥4: if AnimeWorld API fails or is unsuccessful, fall back to anime-india-hindi-api
+- Hardcoded Server 2 overrides: if available for specific episodes, always prefer the fixed URL over API result
+
+Server 2 Overrides (example format)
+{
+  "Summer Time Rendering": {
+    "1": {
+      "19": "https://dorax.rpmplay.xyz/#665bk",
+      "20": "https://dorax.rpmplay.xyz/#llyrg",
+      "21": "https://dorax.rpmplay.xyz/#bb51d",
+      "22": "https://dorax.rpmplay.xyz/#66vw8",
+      "23": "https://dorax.rpmplay.xyz/#ffzco",
+      "24": "https://dorax.rpmplay.xyz/#1198q",
+      "25": "https://dorax.rpmplay.xyz/#oocep"
+    }
+  }
+}
+
+Episode URL Resolution (pseudo-code)
+function resolveEpisodeUrl(tmdbId, tmdbSeason, tmdbEpisode, server = "server1") {
+  const slug = ANIME_API_MAPPING[tmdbId];
+  if (!slug) return null;
+
+  let season = tmdbSeason, episode = tmdbEpisode;
+  if (tmdbId === 999999) {
+    season = tmdbSeason; episode = tmdbEpisode;
+  } else {
+    ({ season, episode } = convertEpisodeForApi(tmdbId, tmdbEpisode, tmdbSeason));
+  }
+
+  if (tmdbId === 117933 && tmdbEpisode >= 13) {
+    return fetchHindi(slug, season, episode);
+  }
+
+  if (SPECIAL_API_ANIME_IDS.includes(tmdbId)) {
+    return fetchHindi(slug, season, episode);
+  }
+
+  if (tmdbId === 999999) {
+    return fetchDoraemon(server, season, episode);
+  }
+
+  const url = server === "server2"
+    ? `https://animeworld-api-2.vercel.app/api/get-anime-video?animeTitle=${slug}&season=${season}&episode=${episode}`
+    : `https://animeworld-api-one.vercel.app/api/get-anime-video?animeTitle=${slug}&season=${season}&episode=${episode}`;
+
+  const res = fetch(url);
+  if (!res.ok) {
+    if (tmdbId === 64196 && season >= 4) {
+      return fetchHindi(slug, season, episode);
+    }
+    return null;
+  }
+
+  const data = res.json();
+  if (server === "server2") {
+    return data?.success && data?.data?.videoUrl ? data.data.videoUrl.trim() : null;
+  } else {
+    return data?.success && data?.videoUrl ? data.videoUrl : null;
+  }
+}
+
+function fetchHindi(slug, season, episode) {
+  const url = `https://anime-india-hindi-api.vercel.app/api/episode?animeTitle=${encodeURIComponent(slug)}&season=${season}&episode=${episode}`;
+  const res = fetch(url);
+  if (!res.ok) return null;
+  const data = res.json();
+  return data?.url || null;
+}
+
+function fetchDoraemon(server, season, episode) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const url = `https://anime-zapi.vercel.app/api/anime?title=doraemon&season=${season}&episode=${episode}`;
+    const res = fetch(url);
+    if (!res.ok) continue;
+    const data = res.json();
+    if (data?.status === "success" && data[server]) return String(data[server]).trim();
+  }
+  return null;
+}
+
+Movies (TMDB ID → videoUrl)
+- Use the static list from your movies module; each entry is:
+  { id: <TMDB_ID>, title: <string>, videoUrl: <string> }
+- Example entries:
+  { "id": 1557006, "title": "Shinchan: Alien vs Shinnosuke", "videoUrl": "https://dorax.rpmplay.xyz/#9jsab" }
+  { "id": 70841, "title": "Doraemon Nobita Dinosaur 2006", "videoUrl": "https://dorax.rpmplay.xyz/#gabod&dl" }
+  { "id": 12429, "title": "Ponyo", "videoUrl": "https://filemoon.nl/e/unvizgs43dzl" }
+- Domains in use include dorax.rpmplay.xyz, play.zephyrflick.top, short.icu, abysscdn.com, filemoon.nl, megaplay.buzz, wishonly.site, gradehgplus.com.
+
+TMDB Integration in New Project
+- Implement a proxy route that forwards to TMDB with TMDB_API_KEY.
+- Use TMDB to display metadata (titles, posters, seasons, episodes) based on TMDB IDs.
+- Use the mapping and resolution logic above to fetch the streaming iframe URLs.
+
+End-to-End Flow (Anime)
+- Input: TMDB TV ID, seasonNumber, episodeNumber, preferredServer (server1/server2).
+- Steps:
+  - Map TMDB ID → slug via Anime ID → Title mapping.
+  - Convert season/episode per rules.
+  - Pick API: special Hindi for mapped IDs or exceptions; otherwise AnimeWorld server1/server2.
+  - Apply per-show fallbacks (Overlord) and Server 2 overrides when present.
+  - Render the returned URL within an iframe.
+
+End-to-End Flow (Movies)
+- Input: TMDB Movie ID.
+- Lookup: find the matching entry in the MOVIES list; use its videoUrl in an iframe.
+
+Copy Checklist
+- Copy the Anime ID → Title mapping block exactly.
+- Copy the Special API IDs list.
+- Re-implement the Episode Conversion Rules exactly.
+- Port the Episode URL Resolution pseudo-code and adapt to your stack.
+- Export or recreate the Movies list (TMDB ID → videoUrl) from your source.
+- Set TMDB_API_KEY in environment.
+
+Notes
+- If you already have working TMDB fetching, you can skip the proxy details and use your existing clients.
+- Keep slugs and TMDB IDs identical to this guide for guaranteed one-to-one linking across projects.
