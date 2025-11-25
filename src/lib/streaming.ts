@@ -250,7 +250,10 @@ export function resolveHSlug(tmdbId: string, season: number, part?: number): str
 }
 
 export async function fetchHianimeEpisodes(slug: string): Promise<HianimeEpisode[]> {
-  const url = `/hianime-api/api/v2/hianime/anime/${slug}/episodes`;
+  const base = (import.meta as any).env?.PROD
+    ? ((import.meta as any).env?.VITE_HIANIME_BASE_URL || "https://arccrown.vercel.app")
+    : "/hianime-api";
+  const url = `${base}/api/v2/hianime/anime/${slug}/episodes`;
   try {
     const res = await fetch(url);
     if (!res.ok) return [];
